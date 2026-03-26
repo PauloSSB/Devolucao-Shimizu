@@ -262,14 +262,25 @@ onValue(ref(db, 'devolucoes'), snap => {
 
 onValue(ref(db, 'cadastros'), snap => {
   cads = { clientes: [], produtos: [] };
+
   if (snap.exists()) {
-    if (snap.child('clientes').exists()) snap.child('clientes').forEach(c => cads.clientes.push({ _key: c.key, nome: c.val() }));
-    if (snap.child('produtos').exists()) snap.child('produtos').forEach(c => cads.produtos.push({ _key: c.key, nome: c.val() }));
+    if (snap.child('clientes').exists())
+      snap.child('clientes').forEach(c => cads.clientes.push({ _key: c.key, nome: c.val() }));
+
+    if (snap.child('produtos').exists())
+      snap.child('produtos').forEach(c => cads.produtos.push({ _key: c.key, nome: c.val() }));
   }
+
   cads.clientes.sort((a,b) => a.nome.localeCompare(b.nome));
   cads.produtos.sort((a,b) => a.nome.localeCompare(b.nome));
-    renderCadList('clientes'); renderCadList('produtos');
-  }
+
+  // 🔥 SEMPRE atualizar
+  renderCadList('clientes'); 
+  renderCadList('produtos');
+
+  // 🔥 atualizar autocomplete
+  acRender('cli');
+  acRender('prod');
 });
 
 window._db = db; window._ref = ref; window._push = push; window._remove = remove;
