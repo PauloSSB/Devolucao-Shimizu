@@ -268,7 +268,6 @@ onValue(ref(db, 'cadastros'), snap => {
   }
   cads.clientes.sort((a,b) => a.nome.localeCompare(b.nome));
   cads.produtos.sort((a,b) => a.nome.localeCompare(b.nome));
-  if (document.getElementById('tab-cadastro').classList.contains('active')) {
     renderCadList('clientes'); renderCadList('produtos');
   }
 });
