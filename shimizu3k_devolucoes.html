@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHIMIZU3K — Devoluções</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #f5f4f0; --surface: #ffffff; --border: #e0ddd6;
+  --text: #1a1a18; --muted: #7a7870; --accent: #1a4f8a;
+  --accent-light: #e8f0fa; --green: #1a6b45; --green-light: #e6f4ed;
+  --red: #b83232; --amber: #8a6200; --amber-light: #fdf3d8;
+  --radius: 6px; --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+.app-header { background: var(--text); color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+.app-header h1 { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .08em; }
+.app-header p { font-size: 11px; color: #aaa; font-family: var(--mono); }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #4caf50; display: inline-block; margin-right: 6px; }
+.sync-dot.off { background: #888; }
+
+.tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab { padding: 11px 16px; font-size: 12px; font-family: var(--mono); cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); white-space: nowrap; flex-shrink: 0; letter-spacing: .04em; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.section { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+.section.active { display: block; }
+
+.form-group { margin-bottom: 12px; position: relative; }
+.form-group label { display: block; font-size: 11px; font-family: var(--mono); color: var(--muted); margin-bottom: 4px; letter-spacing: .04em; text-transform: uppercase; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 14px; font-family: var(--sans); background: var(--surface); color: var(--text);
+  outline: none; transition: border-color .15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 56px; }
+
+.ac-wrap { position: relative; }
+.dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); z-index: 100; max-height: 200px; overflow-y: auto; margin-top: 2px; display: none; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.dropdown.open { display: block; }
+.drop-item { padding: 9px 12px; font-size: 13px; cursor: pointer; color: var(--text); border-bottom: 1px solid var(--border); }
+.drop-item:last-child { border-bottom: none; }
+.drop-item:hover { background: var(--accent-light); }
+.drop-empty { padding: 9px 12px; font-size: 12px; color: var(--muted); font-style: italic; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-light); color: var(--accent); font-size: 12px; padding: 3px 10px; border-radius: 20px; margin-top: 5px; font-family: var(--mono); }
+.badge button { background: none; border: none; cursor: pointer; color: var(--accent); font-size: 15px; line-height: 1; padding: 0; }
+
+.btn-primary { background: var(--accent); color: #fff; border: none; padding: 11px; border-radius: var(--radius); font-size: 14px; font-family: var(--sans); cursor: pointer; width: 100%; margin-top: 4px; font-weight: 500; }
+.btn-primary:active { opacity: .85; }
+.btn-add-item { background: var(--green-light); color: var(--green); border: 1px solid var(--green); padding: 9px; border-radius: var(--radius); font-size: 13px; font-family: var(--mono); cursor: pointer; width: 100%; margin-top: 4px; letter-spacing: .03em; }
+.btn-add-item:active { opacity: .85; }
+.btn-sm { font-size: 12px; padding: 6px 12px; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--sans); }
+.btn-danger { background: var(--red); color: #fff; border: none; font-size: 11px; padding: 4px 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--mono); }
+.btn-export { background: var(--green); color: #fff; border: none; font-size: 12px; padding: 7px 14px; border-radius: var(--radius); cursor: pointer; font-family: var(--mono); letter-spacing: .03em; }
+
+.itens-lista { margin: 8px 0 12px; }
+.item-linha { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; margin-bottom: 6px; }
+.item-linha-info { flex: 1; }
+.item-linha-prod { font-size: 13px; font-weight: 500; color: var(--text); }
+.item-linha-det { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.item-linha-rem { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0; }
+.item-linha-rem:hover { color: var(--red); }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+.section-label { font-size: 10px; font-family: var(--mono); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+
+.metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.metric-label { font-size: 10px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.metric-value { font-size: 26px; font-family: var(--mono); font-weight: 500; color: var(--text); margin-top: 4px; }
+.metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+
+.chart-block { margin-bottom: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.chart-title { font-size: 11px; font-family: var(--mono); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+.chart-wrap { position: relative; width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.record { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; margin-bottom: 8px; }
+.record-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 2px; }
+.record-cli { font-size: 13px; font-weight: 500; color: var(--text); }
+.record-date { font-size: 11px; color: var(--muted); font-family: var(--mono); text-align: right; white-space: nowrap; }
+.record-nf { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.record-items { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+.record-item { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; gap: 8px; }
+.record-item-name { color: var(--text); }
+.record-item-det { color: var(--muted); font-family: var(--mono); text-align: right; white-space: nowrap; }
+.record-actions { margin-top: 8px; text-align: right; }
+
+.section-sep { font-size: 10px; font-family: var(--mono); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 16px 0 8px; }
+.row-add { display: flex; gap: 8px; margin-bottom: 10px; }
+.row-add input { flex: 1; }
+.caditem { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); margin-bottom: 6px; font-size: 13px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+
+.msg { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; min-height: 18px; font-family: var(--mono); }
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 13px; font-family: var(--mono); }
+.loading { text-align: center; padding: 20px; color: var(--muted); font-size: 12px; font-family: var(--mono); }
+
+@media(max-width:480px) { .section { padding: 12px; } .metric-value { font-size: 22px; } }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div><h1>SHIMIZU3K</h1><p>controle de devoluções</p></div>
+  <div style="font-size:11px;color:#aaa;font-family:var(--mono);text-align:right">
+    <span class="sync-dot" id="sync-dot"></span><span id="sync-label">conectando...</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="sw('registro')">registrar</div>
+  <div class="tab" onclick="sw('graficos')">gráficos</div>
+  <div class="tab" onclick="sw('historico')">histórico</div>
+  <div class="tab" onclick="sw('cadastro')">cadastros</div>
+</div>
+
+<!-- REGISTRAR -->
+<div class="section active" id="tab-registro">
+
+  <div class="section-label">Dados da devolução</div>
+
+  <div class="form-group">
+    <label>Data</label>
+    <input type="date" id="f-data">
+  </div>
+  <div class="form-group">
+    <label>Cliente / Loja</label>
+    <div class="ac-wrap">
+      <input type="text" id="f-cli-input" placeholder="Digite para buscar..." autocomplete="off"
+        oninput="acInput('cli')" onfocus="acOpen('cli')" onblur="acBlur('cli')">
+      <div class="dropdown" id="drop-cli"></div>
+    </div>
+    <div id="badge-cli"></div>
+    <input type="hidden" id="f-cli">
+  </div>
+  <div class="form-group">
+    <label>Nº NF <span style="font-size:10px;color:var(--muted)">(opcional)</span></label>
+    <input type="text" id="f-nf" placeholder="Ex: 001234">
+  </div>
+  <div class="form-group">
+    <label>Observações</label>
+    <textarea id="f-obs" placeholder="Informações adicionais..."></textarea>
+  </div>
+
+  <hr class="divider">
+  <div class="section-label">Produtos devolvidos</div>
+  <div class="itens-lista" id="itens-lista"></div>
+
+  <div class="form-group">
+    <label>Produto</label>
+    <div class="ac-wrap">
+      <input type="text" id="f-prod-input" placeholder="Digite para buscar..." autocomplete="off"
+        oninput="acInput('prod')" onfocus="acOpen('prod')" onblur="acBlur('prod')">
+      <div class="dropdown" id="drop-prod"></div>
+    </div>
+    <div id="badge-prod"></div>
+    <input type="hidden" id="f-prod">
+  </div>
+  <div class="form-group">
+    <label>Quantidade (kg / unidade)</label>
+    <input type="number" id="f-qtd" placeholder="0" min="0" step="0.1">
+  </div>
+  <div class="form-group">
+    <label>Motivo</label>
+    <select id="f-motivo">
+      <option value="">Selecione...</option>
+      <option>Avaria / amassado</option>
+      <option>Prazo vencido</option>
+      <option>Quantidade errada</option>
+      <option>Produto não solicitado</option>
+      <option>Qualidade ruim</option>
+      <option>Outro</option>
+    </select>
+  </div>
+
+  <button class="btn-add-item" onclick="addItem()">+ adicionar produto à lista</button>
+  <div class="msg" id="msg-item"></div>
+
+  <hr class="divider">
+  <button class="btn-primary" onclick="salvar()">Salvar devolução</button>
+  <div class="msg" id="msg-reg"></div>
+</div>
+
+<!-- GRÁFICOS -->
+<div class="section" id="tab-graficos">
+  <div class="metrics" id="metrics-area"></div>
+  <div id="charts-area"><div class="loading">carregando dados...</div></div>
+</div>
+
+<!-- HISTÓRICO -->
+<div class="section" id="tab-historico">
+  <div class="toolbar">
+    <button class="btn-export" onclick="exportCSV()">exportar CSV</button>
+  </div>
+  <div id="hist-area"><div class="loading">carregando...</div></div>
+</div>
+
+<!-- CADASTROS -->
+<div class="section" id="tab-cadastro">
+  <div class="section-sep">Clientes</div>
+  <div class="row-add">
+    <input type="text" id="new-cli" placeholder="Nome do cliente...">
+    <button class="btn-sm" onclick="addCad('clientes','new-cli','msg-cad')">Adicionar</button>
+  </div>
+  <div id="list-clientes"><div class="loading">carregando...</div></div>
+
+  <div class="section-sep" style="margin-top:20px">Produtos</div>
+  <div class="row-add">
+    <input type="text" id="new-prod" placeholder="Nome do produto...">
+    <button class="btn-sm" onclick="addCad('produtos','new-prod','msg-cad')">Adicionar</button>
+  </div>
+  <div id="list-produtos"><div class="loading">carregando...</div></div>
+
+  <div class="toolbar" style="margin-top:20px">
+    <button class="btn-export" onclick="exportCad('clientes')">exportar clientes</button>
+    <button class="btn-export" onclick="exportCad('produtos')">exportar produtos</button>
+  </div>
+  <div class="msg" id="msg-cad"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCoAVLRun3IxQtsuf-SV55OCowCaDunq-s",
+  authDomain: "shimizu-31978.firebaseapp.com",
+  databaseURL: "https://shimizu-31978-default-rtdb.firebaseio.com",
+  projectId: "shimizu-31978",
+  storageBucket: "shimizu-31978.firebasestorage.app",
+  messagingSenderId: "755526979794",
+  appId: "1:755526979794:web:b8f9c236db58fd26985d0b"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+function setOnline(on) {
+  document.getElementById('sync-dot').className = 'sync-dot' + (on ? '' : ' off');
+  document.getElementById('sync-label').textContent = on ? 'online' : 'offline';
+}
+
+let dados = [];
+let cads = { clientes: [], produtos: [] };
+
+onValue(ref(db, 'devolucoes'), snap => {
+  setOnline(true);
+  dados = [];
+  if (snap.exists()) snap.forEach(c => dados.push({ _key: c.key, ...c.val() }));
+  dados.sort((a, b) => b.id - a.id);
+  if (document.getElementById('tab-historico').classList.contains('active')) renderHistorico();
+  if (document.getElementById('tab-graficos').classList.contains('active')) renderGraficos();
+}, () => setOnline(false));
+
+onValue(ref(db, 'cadastros'), snap => {
+  cads = { clientes: [], produtos: [] };
+  if (snap.exists()) {
+    if (snap.child('clientes').exists()) snap.child('clientes').forEach(c => cads.clientes.push({ _key: c.key, nome: c.val() }));
+    if (snap.child('produtos').exists()) snap.child('produtos').forEach(c => cads.produtos.push({ _key: c.key, nome: c.val() }));
+  }
+  cads.clientes.sort((a,b) => a.nome.localeCompare(b.nome));
+  cads.produtos.sort((a,b) => a.nome.localeCompare(b.nome));
+  if (document.getElementById('tab-cadastro').classList.contains('active')) {
+    renderCadList('clientes'); renderCadList('produtos');
+  }
+});
+
+window._db = db; window._ref = ref; window._push = push; window._remove = remove;
+window._dados = () => dados; window._cads = () => cads;
+
+window.salvar = async function() {
+  const itens = window._itens || [];
+  const cliente = document.getElementById('f-cli').value || document.getElementById('f-cli-input').value.trim();
+  const data = document.getElementById('f-data').value;
+  const nf = document.getElementById('f-nf').value.trim();
+  const obs = document.getElementById('f-obs').value.trim();
+  if (!data || !cliente) { showMsg('msg-reg', 'Preencha data e cliente.'); return; }
+  if (!itens.length) { showMsg('msg-reg', 'Adicione pelo menos um produto.'); return; }
+  try {
+    const loteId = Date.now();
+    for (const item of itens) {
+      await _push(_ref(db, 'devolucoes'), {
+        id: loteId + Math.random(),
+        loteId,
+        data, cliente, nf, obs,
+        produto: item.produto,
+        qtd: item.qtd,
+        motivo: item.motivo
+      });
+    }
+    ['f-cli-input','f-nf','f-obs'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-cli').value = '';
+    document.getElementById('badge-cli').innerHTML = '';
+    window._itens = [];
+    renderItensList();
+    showMsg('msg-reg', itens.length + ' produto(s) registrado(s)!');
+  } catch(e) { showMsg('msg-reg', 'Erro ao salvar. Verifique a conexão.'); }
+};
+
+window.excluirGrupo = async function(keys) {
+  if (!confirm('Excluir este lançamento completo?')) return;
+  for (const k of keys) await _remove(_ref(db, 'devolucoes/' + k));
+  renderHistorico();
+};
+
+window.addCad = async function(tipo, inputId, msgId) {
+  const inp = document.getElementById(inputId);
+  const v = inp.value.trim();
+  if (!v) { showMsg(msgId, 'Digite um nome.'); return; }
+  if (cads[tipo].some(x => x.nome === v)) { showMsg(msgId, 'Já cadastrado.'); return; }
+  await _push(_ref(db, 'cadastros/' + tipo), v);
+  inp.value = ''; showMsg(msgId, 'Adicionado!');
+};
+
+window.remCad = async function(tipo, key) {
+  await _remove(_ref(db, 'cadastros/' + tipo + '/' + key));
+};
+
+window.renderCadList = function(tipo) {
+  const el = document.getElementById('list-' + tipo);
+  const arr = cads[tipo];
+  if (!arr.length) { el.innerHTML = '<div class="empty">Nenhum cadastrado ainda.</div>'; return; }
+  el.innerHTML = arr.map(n => `<div class="caditem"><span>${n.nome}</span><button class="btn-danger" onclick="remCad('${tipo}','${n._key}')">remover</button></div>`).join('');
+};
+
+window.exportCad = function(tipo) {
+  const arr = cads[tipo];
+  if (!arr.length) { alert('Nenhum cadastro para exportar.'); return; }
+  const label = tipo === 'clientes' ? 'Cliente' : 'Produto';
+  const csv = '\uFEFF' + label + '\n' + arr.map(x => '"' + x.nome + '"').join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv); a.download = tipo + '_shimizu3k.csv'; a.click();
+};
+</script>
+
+<script>
+const COLORS = ['#1a4f8a','#e8734a','#1a6b45','#c9a227','#8e5ca3','#d94f4f','#4a90a4'];
+window._itens = [];
+
+function renderItensList() {
+  const el = document.getElementById('itens-lista');
+  if (!window._itens.length) { el.innerHTML = ''; return; }
+  el.innerHTML = window._itens.map((it, i) => `
+    <div class="item-linha">
+      <div class="item-linha-info">
+        <div class="item-linha-prod">${it.produto}</div>
+        <div class="item-linha-det">${it.qtd > 0 ? it.qtd + ' un/kg' : '—'} · ${it.motivo}</div>
+      </div>
+      <button class="item-linha-rem" onclick="remItem(${i})">×</button>
+    </div>`).join('');
+}
+
+function remItem(i) { window._itens.splice(i, 1); renderItensList(); }
+
+function addItem() {
+  const produto = document.getElementById('f-prod').value || document.getElementById('f-prod-input').value.trim();
+  const qtd = parseFloat(document.getElementById('f-qtd').value) || 0;
+  const motivo = document.getElementById('f-motivo').value;
+  if (!produto || !motivo) { showMsg('msg-item', 'Selecione produto e motivo.'); return; }
+  window._itens.push({ produto, qtd, motivo });
+  renderItensList();
+  ['f-prod-input','f-prod'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('badge-prod').innerHTML = '';
+  document.getElementById('f-qtd').value = '';
+  document.getElementById('f-motivo').value = '';
+  showMsg('msg-item', 'Produto adicionado!');
+}
+
+const acMap = {
+  cli:  { list: () => window._cads ? window._cads().clientes.map(x=>x.nome) : [], inputId: 'f-cli-input',  hiddenId: 'f-cli',  dropId: 'drop-cli',  badgeId: 'badge-cli' },
+  prod: { list: () => window._cads ? window._cads().produtos.map(x=>x.nome)  : [], inputId: 'f-prod-input', hiddenId: 'f-prod', dropId: 'drop-prod', badgeId: 'badge-prod' }
+};
+
+function acRender(key) {
+  const cfg = acMap[key];
+  const q = document.getElementById(cfg.inputId).value.trim().toLowerCase();
+  const filtered = (q ? cfg.list().filter(x => x.toLowerCase().includes(q)) : cfg.list());
+  document.getElementById(cfg.dropId).innerHTML = filtered.length
+    ? filtered.map(x => `<div class="drop-item" onmousedown="acSelect('${key}','${x.replace(/'/g,"\\'")}')"> ${x}</div>`).join('')
+    : `<div class="drop-empty">Nenhum resultado${q ? ' — cadastre na aba Cadastros' : ''}</div>`;
+}
+function acOpen(key) { acRender(key); document.getElementById(acMap[key].dropId).classList.add('open'); }
+function acInput(key) { acRender(key); document.getElementById(acMap[key].dropId).classList.add('open'); }
+function acBlur(key) { setTimeout(() => document.getElementById(acMap[key].dropId).classList.remove('open'), 150); }
+function acSelect(key, val) {
+  const cfg = acMap[key];
+  document.getElementById(cfg.inputId).value = val;
+  document.getElementById(cfg.hiddenId).value = val;
+  document.getElementById(cfg.dropId).classList.remove('open');
+  document.getElementById(cfg.badgeId).innerHTML = `<span class="badge">${val}<button onclick="acClear('${key}')">×</button></span>`;
+}
+function acClear(key) {
+  const cfg = acMap[key];
+  document.getElementById(cfg.inputId).value = '';
+  document.getElementById(cfg.hiddenId).value = '';
+  document.getElementById(cfg.badgeId).innerHTML = '';
+}
+
+function showMsg(id, txt) {
+  const el = document.getElementById(id); if (!el) return;
+  el.textContent = txt; setTimeout(() => el.textContent = '', 2500);
+}
+
+function sw(t) {
+  const tabs = ['registro','graficos','historico','cadastro'];
+  tabs.forEach((n,i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', n === t);
+    document.getElementById('tab-' + n).classList.toggle('active', n === t);
+  });
+  if (t === 'graficos') renderGraficos();
+  if (t === 'historico') renderHistorico();
+  if (t === 'cadastro') { renderCadList('clientes'); renderCadList('produtos'); }
+}
+
+let charts = [];
+function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+
+function renderGraficos() {
+  destroyCharts();
+  const dados = window._dados ? window._dados() : [];
+  const met = document.getElementById('metrics-area');
+  const area = document.getElementById('charts-area');
+  if (!dados.length) { met.innerHTML=''; area.innerHTML='<div class="empty">Nenhuma devolução registrada ainda.</div>'; return; }
+  const totalQtd = dados.reduce((s,d) => s + (d.qtd||0), 0);
+  met.innerHTML = `
+    <div class="metric"><div class="metric-label">total itens</div><div class="metric-value">${dados.length}</div><div class="metric-sub">registros</div></div>
+    <div class="metric"><div class="metric-label">quantidade total</div><div class="metric-value">${totalQtd.toFixed(1)}</div><div class="metric-sub">kg / unidades</div></div>`;
+  function cnt(k) { const m={}; dados.forEach(d=>{ const v=d[k]||'(vazio)'; m[v]=(m[v]||0)+1; }); return m; }
+  const mMot=cnt('motivo'), mPro=cnt('produto'), mCli=cnt('cliente');
+  const nPro=Object.keys(mPro).length, nCli=Object.keys(mCli).length;
+  area.innerHTML = `
+    <div class="chart-block"><div class="chart-title">por motivo</div><div id="leg-mot" class="legend"></div><div class="chart-wrap" style="height:200px"><canvas id="c-mot"></canvas></div></div>
+    <div class="chart-block"><div class="chart-title">por produto</div><div class="chart-wrap" style="height:${Math.max(180,nPro*44+60)}px"><canvas id="c-pro"></canvas></div></div>
+    <div class="chart-block"><div class="chart-title">por cliente</div><div class="chart-wrap" style="height:${Math.max(180,nCli*44+60)}px"><canvas id="c-cli"></canvas></div></div>
+    <div class="chart-block"><div class="chart-title">por período (14 dias)</div><div class="chart-wrap" style="height:200px"><canvas id="c-per"></canvas></div></div>`;
+  const motL=Object.keys(mMot), motV=motL.map(k=>mMot[k]);
+  document.getElementById('leg-mot').innerHTML = motL.map((l,i)=>`<span><span class="legend-dot" style="background:${COLORS[i%COLORS.length]}"></span>${l} (${mMot[l]})</span>`).join('');
+  charts.push(new Chart(document.getElementById('c-mot'),{type:'doughnut',data:{labels:motL,datasets:[{data:motV,backgroundColor:COLORS.slice(0,motV.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}}));
+  charts.push(new Chart(document.getElementById('c-pro'),{type:'bar',data:{labels:Object.keys(mPro),datasets:[{data:Object.values(mPro),backgroundColor:'#1a4f8a',borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{stepSize:1,color:'#888'},grid:{color:'rgba(0,0,0,.06)'}},y:{ticks:{color:'#888'}}}}}));
+  charts.push(new Chart(document.getElementById('c-cli'),{type:'bar',data:{labels:Object.keys(mCli),datasets:[{data:Object.values(mCli),backgroundColor:'#1a6b45',borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{stepSize:1,color:'#888'},grid:{color:'rgba(0,0,0,.06)'}},y:{ticks:{color:'#888'}}}}}));
+  const today=new Date(),days=[],dc={};
+  for(let i=13;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);days.push(k);dc[k]=0;}
+  dados.forEach(d=>{if(dc[d.data]!==undefined)dc[d.data]++;});
+  charts.push(new Chart(document.getElementById('c-per'),{type:'bar',data:{labels:days.map(d=>{const p=d.split('-');return p[2]+'/'+p[1];}),datasets:[{data:days.map(k=>dc[k]),backgroundColor:'#c9a227',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:true,maxRotation:45,color:'#888',font:{size:10}},grid:{display:false}},y:{ticks:{stepSize:1,color:'#888'},grid:{color:'rgba(0,0,0,.06)'}}}}}));
+}
+
+function renderHistorico() {
+  const dados = window._dados ? window._dados() : [];
+  const area = document.getElementById('hist-area');
+  if (!dados.length) { area.innerHTML = '<div class="empty">Nenhum registro ainda.</div>'; return; }
+  const grupos = {};
+  dados.forEach(d => {
+    const key = (d.loteId || d.id) + '|' + d.cliente;
+    if (!grupos[key]) grupos[key] = { data: d.data, cliente: d.cliente, nf: d.nf, obs: d.obs, itens: [], _keys: [] };
+    grupos[key].itens.push({ produto: d.produto, qtd: d.qtd, motivo: d.motivo });
+    grupos[key]._keys.push(d._key);
+  });
+  area.innerHTML = Object.values(grupos).map(g => `
+    <div class="record">
+      <div class="record-header">
+        <div>
+          <div class="record-cli">${g.cliente}</div>
+          ${g.nf ? `<div class="record-nf">NF ${g.nf}</div>` : ''}
+        </div>
+        <div class="record-date">${g.data ? g.data.split('-').reverse().join('/') : ''}</div>
+      </div>
+      <div class="record-items">
+        ${g.itens.map(it=>`
+          <div class="record-item">
+            <span class="record-item-name">${it.produto}</span>
+            <span class="record-item-det">${it.qtd > 0 ? it.qtd+' un/kg' : '—'} · ${it.motivo}</span>
+          </div>`).join('')}
+      </div>
+      <div class="record-actions">
+        <button class="btn-danger" onclick="excluirGrupo(${JSON.stringify(g._keys).replace(/"/g,'&quot;')})">excluir</button>
+      </div>
+    </div>`).join('');
+}
+
+function exportCSV() {
+  const dados = window._dados ? window._dados() : [];
+  if (!dados.length) { alert('Nenhum dado para exportar.'); return; }
+  const h = 'Data,Cliente,Produto,Quantidade,Motivo,NF,Observações';
+  const rows = dados.map(d => [d.data,d.cliente,d.produto,d.qtd,d.motivo,d.nf,d.obs].map(v=>'"'+(v||'').toString().replace(/"/g,'""')+'"').join(','));
+  const csv = '\uFEFF' + h + '\n' + rows.join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='devolucoes_shimizu3k.csv'; a.click();
+}
+
+document.getElementById('f-data').value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
